@@ -8,21 +8,9 @@
 
 ---
 
-## 🐛 Bugs
+## Bugs
 
 > Bugs found by Codex
-
-### BUG-022: Task and backup type filters crash on their advertised flags
-
-- **Severity:** Medium
-- **Location:** paper/common/src/main/java/org/diskium/commands/TaskCommand.java:76, entry; paper/common/src/main/java/org/diskium/commands/BackupCommand.java:78, entry
-- **Description:** Flag keys are lowercase while enum constants are uppercase. valueOf is case-sensitive; TaskCommand also ignores the boolean flag value.
-- **Reproduction:** Run task list --logs and backup list --logs, including uppercase input variants.
-- **Expected behavior:** Filter by the selected category without exceptions and honor false values.
-- **Actual behavior:** IllegalArgumentException: No enum constant ...Types.logs. Canonical lowercase parser keys make uppercase spelling ineffective.
-- **Impact:** All advertised category filters are broken.
-- **Evidence:** runtime-stage1.log records both enum exceptions at TaskCommand:77 and BackupCommand:80.
-- **Suggested fix:** Map flag names explicitly to enum values, honor booleans, and preserve original record IDs in filtered views.
 
 ### BUG-023: Malformed or incomplete flags escape as unhandled command and completion exceptions
 

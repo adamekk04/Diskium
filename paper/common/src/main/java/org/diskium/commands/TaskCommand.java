@@ -80,7 +80,9 @@ public class TaskCommand {
                                                             List<TaskObj.Types> types = new ArrayList<>();
 
                                                             for (Map.Entry<String, Object> entry : flags.getAll().entrySet()) {
-                                                                types.add(TaskObj.Types.valueOf(entry.getKey()));
+                                                                if (Boolean.parseBoolean(entry.getValue().toString())) {
+                                                                    types.add(TaskObj.Types.valueOf(entry.getKey().toUpperCase()));
+                                                                }
                                                             }
 
                                                             lister(types, context);

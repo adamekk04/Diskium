@@ -82,7 +82,7 @@ public class BackupCommand {
 
                                                             for (Map.Entry<String, Object> entry : flags.getAll().entrySet()) {
                                                                 if (Boolean.parseBoolean(entry.getValue().toString())) {
-                                                                    types.add(TaskObj.Types.valueOf(entry.getKey()));
+                                                                    types.add(TaskObj.Types.valueOf(entry.getKey().toUpperCase()));
                                                                 }
                                                             }
 
