@@ -78,9 +78,9 @@ public class BackupCommand {
                                                                             new FlagObj<>("world", true, false));
                                                             String arg = StringArgumentType.getString(context, "flags");
                                                             List<TaskObj.Types> types = new ArrayList<>();
-                                                            flags.suggest(arg);
+                                                            Map<String, Object> values = MainCommand.parseFlags(flags, arg);
 
-                                                            for (Map.Entry<String, Object> entry : flags.getAll().entrySet()) {
+                                                            for (Map.Entry<String, Object> entry : values.entrySet()) {
                                                                 if (Boolean.parseBoolean(entry.getValue().toString())) {
                                                                     types.add(TaskObj.Types.valueOf(entry.getKey().toUpperCase()));
                                                                 }

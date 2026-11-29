@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
@@ -12,6 +13,7 @@ import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import io.papermc.paper.command.brigadier.argument.resolvers.BlockPositionResolver;
 import io.papermc.paper.math.BlockPosition;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -138,10 +140,10 @@ public class WorldCommand {
                                         })
                                 .executes(
                                         context -> {
-                                            Flags flags = new Flags(new FlagObj("naturally", true, false));
-                                            flags.suggest(StringArgumentType.getString(context, "flags"));
-                                            boolean naturally =
-                                                    Boolean.parseBoolean(flags.getAll().get("naturally").toString());
+                                            Flags flags = new Flags(new FlagObj<>("naturally", true, false));
+                                            Map<String, Object> values =
+                                                    MainCommand.parseFlags(flags, StringArgumentType.getString(context, "flags"));
+                                            boolean naturally = (boolean) values.getOrDefault("naturally", false);
 
                                             BlockPosition blockPosition =
                                                     context
@@ -247,14 +249,23 @@ public class WorldCommand {
                                             new DependingFlagObj<Integer>(
                                                     "z", "checker", new String[] {"chunk", "region"}),
                                             new DependingFlagObj<>("in", "checker", new String[] {"radius"}, true, false));
-                            flags.suggest(StringArgumentType.getString(context, "flags"));
+                            Map<String, Object> values =
+                                    MainCommand.parseFlags(flags, StringArgumentType.getString(context, "flags"));
+                            requireFlags(values, "checker", "checkForBuilds");
+                            String checker = ((String) values.get("checker")).toLowerCase(Locale.ROOT);
+                            switch (checker) {
+                                case "chunk", "region" -> requireFlags(values, "x", "z");
+                                case "radius" -> requireFlags(values, "radius", "in");
+                                case "border", "whole_world" -> {}
+                                default -> throw MainCommand.commandError("Unknown --checker value: " + checker);
+                            }
 
                             if (singleWorld) {
                                 World world = context.getArgument("world", World.class);
-                                deleteLogic(world, flags);
+                                deleteLogic(world, checker, values);
                             } else {
                                 for (World world : Bukkit.getWorlds()) {
-                                    deleteLogic(world, flags);
+                                    deleteLogic(world, checker, values);
                                 }
                             }
 
@@ -262,45 +273,35 @@ public class WorldCommand {
                         });
     }
 
-    /**
-      * Executes the delete command.
-      *
-      * @param world World it should delete (or a part of it).
-      * @param flags Flags fetched from the command.
-      */
-    private static void deleteLogic(World world, Flags flags) {
-        Map<String, Object> map = flags.getAll();
-        String checker = map.get("checker").toString();
-        boolean checkForBuilds = Boolean.parseBoolean(map.get("checkForBuilds").toString());
+    private static void requireFlags(Map<String, Object> values, String... names)
+            throws CommandSyntaxException {
+        for (String name : names) {
+            if (!values.containsKey(name)) {
+                throw MainCommand.commandError("Missing required flag --" + name);
+            }
+        }
+    }
 
-        if (checker.equalsIgnoreCase("border")) {
-            WorldManagement.del(
+    private static void deleteLogic(World world, String checker, Map<String, Object> values) {
+        boolean checkForBuilds = (boolean) values.get("checkForBuilds");
+        switch (checker) {
+            case "border" -> WorldManagement.del(
                     world,
                     true,
                     (int) world.getWorldBorder().getSize() / 2,
                     checkForBuilds,
                     world.getWorldBorder().getCenter());
-        } else if (checker.equalsIgnoreCase("whole_world")) {
-            WorldManagement.del(world, checkForBuilds);
-        } else if (checker.equalsIgnoreCase("radius")) {
-            WorldManagement.del(
+            case "whole_world" -> WorldManagement.del(world, checkForBuilds);
+            case "radius" -> WorldManagement.del(
                     world,
-                    Boolean.parseBoolean(flags.getAll().get("in").toString()),
-                    Integer.parseInt(map.get("radius").toString()),
+                    (boolean) values.get("in"),
+                    (int) values.get("radius"),
                     checkForBuilds,
                     new Location(world, 0, 0, 0));
-        } else if (checker.equalsIgnoreCase("chunk")) {
-            WorldManagement.delSector(
-                    Integer.parseInt(map.get("x").toString()),
-                    Integer.parseInt(map.get("z").toString()),
-                    true,
-                    checkForBuilds,
-                    world);
-        } else if (checker.equalsIgnoreCase("region")) {
-            WorldManagement.delSector(
-                    Integer.parseInt(map.get("x").toString()),
-                    Integer.parseInt(map.get("z").toString()),
-                    false,
+            case "chunk", "region" -> WorldManagement.delSector(
+                    (int) values.get("x"),
+                    (int) values.get("z"),
+                    checker.equals("chunk"),
                     checkForBuilds,
                     world);
         }

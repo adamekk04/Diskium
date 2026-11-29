@@ -76,10 +76,12 @@ public class TaskCommand {
                                                                             new FlagObj<>("logs", true, false),
                                                                             new FlagObj<>("plugins", true, false),
                                                                             new FlagObj<>("world", true, false));
-                                                            flags.suggest(StringArgumentType.getString(context, "flags"));
+                                                            Map<String, Object> values =
+                                                                    MainCommand.parseFlags(
+                                                                            flags, StringArgumentType.getString(context, "flags"));
                                                             List<TaskObj.Types> types = new ArrayList<>();
 
-                                                            for (Map.Entry<String, Object> entry : flags.getAll().entrySet()) {
+                                                            for (Map.Entry<String, Object> entry : values.entrySet()) {
                                                                 if (Boolean.parseBoolean(entry.getValue().toString())) {
                                                                     types.add(TaskObj.Types.valueOf(entry.getKey().toUpperCase()));
                                                                 }

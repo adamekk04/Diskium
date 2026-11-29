@@ -86,11 +86,12 @@ public class PluginsCommand {
                                                                             Flags flags =
                                                                                     new Flags(
                                                                                             new FlagObj<>("persistentlyDisabled", true, false));
-                                                                            flags.suggest(StringArgumentType.getString(context, "flags"));
+                                                                            Map<String, Object> values =
+                                                                                    MainCommand.parseFlags(
+                                                                                            flags, StringArgumentType.getString(context, "flags"));
                                                                             boolean thisInstance = true;
 
-                                                                            for (Map.Entry<String, Object> entry :
-                                                                                    flags.getAll().entrySet()) {
+                                                                            for (Map.Entry<String, Object> entry : values.entrySet()) {
                                                                                 if (entry
                                                                                         .getKey()
                                                                                         .equalsIgnoreCase("persistentlyDisabled")) {

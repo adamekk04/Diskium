@@ -83,9 +83,8 @@ public class LogsCommand {
                                                                     new Flags(
                                                                             new FlagObj<String>("since"), new FlagObj<String>("until"));
                                                             String arg = StringArgumentType.getString(context, "flags");
-                                                            flags.suggest(arg);
 
-                                                            Map<String, Object> values = flags.getAll();
+                                                            Map<String, Object> values = MainCommand.parseFlags(flags, arg);
                                                             String sinceValue = values.containsKey("since") ? values.get("since").toString() : null;
                                                             String untilValue = values.containsKey("until") ? values.get("until").toString() : null;
 
@@ -162,9 +161,7 @@ public class LogsCommand {
                                                                     new Flags(
                                                                             new FlagObj<String>("since"), new FlagObj<String>("until"));
                                                             String arg = StringArgumentType.getString(context, "flags");
-                                                            flags.suggest(arg);
-
-                                                            Map<String, Object> values = flags.getAll();
+                                                            Map<String, Object> values = MainCommand.parseFlags(flags, arg);
                                                             String sinceValue = values.containsKey("since") ? values.get("since").toString() : null;
                                                             String untilValue = values.containsKey("until") ? values.get("until").toString() : null;
 

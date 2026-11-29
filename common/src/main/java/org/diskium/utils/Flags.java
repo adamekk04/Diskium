@@ -2,7 +2,6 @@ package org.diskium.utils;
 
 import java.util.*;
 import java.util.stream.Collectors;
-import org.diskium.MultiplatformLogger;
 import org.diskium.objects.DependingFlagObj;
 import org.diskium.objects.FlagObj;
 
@@ -11,7 +10,6 @@ public class Flags {
     private final String[] baseFlags;
 
     private String now;
-    private FlagObj flagNow;
     private Map<String, Object> parsed;
     private String[] parsedFlags;
 
@@ -63,6 +61,7 @@ public class Flags {
                             : typed.substring(flagStart + 2).strip().toLowerCase();
             boolean entered =
                     Arrays.stream(this.base).anyMatch(flag -> flag.getName().equalsIgnoreCase(prefix));
+            Map<String, Object> values = parse(typed, false);
 
             return Arrays.stream(this.base)
                     .filter(
@@ -74,7 +73,7 @@ public class Flags {
                     .filter(
                             flag -> {
                                 if (flag instanceof DependingFlagObj dependingFlag) {
-                                    return dependingFlag.isFlagDepending(getAll());
+                                    return dependingFlag.isFlagDepending(values);
                                 }
 
                                 return true;
@@ -91,8 +90,9 @@ public class Flags {
 
         String current = typed.substring(typed.lastIndexOf("--") + 2);
         String[] parts = current.split("=", 2);
-        this.flagNow = getFlagByName(parts[0]).get();
-        return flagNow.suggest(parts.length == 2 ? parts[1] : "");
+        return getFlagByName(parts[0])
+                .map(flag -> flag.suggest(parts.length == 2 ? parts[1] : ""))
+                .orElseGet(() -> new String[0]);
     }
 
     /**
@@ -116,6 +116,47 @@ public class Flags {
                                         (previous, latest) -> latest));
 
         return this.parsed;
+    }
+
+    public Map<String, Object> parse(String input) {
+        return parse(input, true);
+    }
+
+    private Map<String, Object> parse(String input, boolean strict) {
+        Map<String, Object> values = new HashMap<>();
+        String text = input.strip();
+
+        if (text.isEmpty()) {
+            return values;
+        }
+
+        if (!text.startsWith("--")) {
+            if (strict) {
+                throw new IllegalArgumentException("Expected a flag starting with --.");
+            }
+            return values;
+        }
+
+        for (String expression : text.substring(2).split("\\s+--", -1)) {
+            String[] parts = expression.split("=", 2);
+            try {
+                FlagObj<?> flag = getFlagByName(parts[0]).orElseThrow(
+                        () -> new IllegalArgumentException("Unknown flag --" + parts[0]));
+
+                if (parts.length == 2) {
+                    values.put(flag.getName(), parseValue(flag.getName(), parts[1]));
+                } else if (flag.getValueClass() == Boolean.class) {
+                    values.put(flag.getName(), true);
+                } else {
+                    throw new IllegalArgumentException("Missing value for --" + flag.getName());
+                }
+            } catch (IllegalArgumentException e) {
+                if (strict) {
+                    throw e;
+                }
+            }
+        }
+        return values;
     }
 
     /**
@@ -146,21 +187,20 @@ public class Flags {
                         .getFirst()
                         .getValueClass();
 
-        try {
-            if (type == String.class) {
-                return value;
-            }
-            if (type == Integer.class || type == int.class) {
+        if (type == String.class) {
+            return value;
+        }
+        if (type == Integer.class || type == int.class) {
+            try {
                 return Integer.parseInt(value);
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("--" + name + " must be a 32-bit integer.", e);
             }
-            if (type == Boolean.class || type == boolean.class) {
-                if (value.equalsIgnoreCase("true")) return true;
-                if (value.equalsIgnoreCase("false")) return false;
-
-                MultiplatformLogger.error("Couldn't parse boolean: " + value);
-            }
-        } catch (NumberFormatException e) {
-            MultiplatformLogger.error("Couldn't parse integer: " + value);
+        }
+        if (type == Boolean.class || type == boolean.class) {
+            if (value.equalsIgnoreCase("true")) return true;
+            if (value.equalsIgnoreCase("false")) return false;
+            throw new IllegalArgumentException("--" + name + " must be true or false.");
         }
 
         throw new IllegalArgumentException("Invalid value '" + value + "' for flag --" + name);

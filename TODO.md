@@ -12,18 +12,6 @@
 
 > Bugs found by Codex
 
-### BUG-023: Malformed or incomplete flags escape as unhandled command and completion exceptions
-
-- **Severity:** Medium
-- **Location:** common/src/main/java/org/diskium/utils/Flags.java:84, suggest; paper/common/src/main/java/org/diskium/commands/WorldCommand.java:238, deleteLogic
-- **Description:** Unknown name=value flags call Optional.get on an empty value. World deletion dereferences required flags without checking presence; invalid typed values propagate IllegalArgumentException. The suggestion function is also used as the execution parser.
-- **Reproduction:** Run logs list --unknown=x; request completion for logs list --bogus=; run world delete minecraft:overworld --checker=chunk without coordinates/build flag; try --x=abc or an overflowing integer.
-- **Expected behavior:** Return actionable syntax errors, safe defaults where specified, and an empty completion result for unknown names.
-- **Actual behavior:** NoSuchElementException, NullPointerException or uncaught IllegalArgumentException occurs.
-- **Impact:** Normal malformed input breaks execution/completion and floods error logs; unknown bare flags can silently discard constraints.
-- **Evidence:** runtime-stage1.log contains unknown-flag and numeric exceptions; runtime-stage2.log records NoSuchElementException during actual Brigadier suggestions.
-- **Suggested fix:** Create a stateless validated parser with required-flag schemas and translate validation failures into Brigadier syntax errors.
-
 ### BUG-024: Configuration commands are absent on the first startup
 
 - **Severity:** Medium
@@ -235,5 +223,7 @@ These are unverified risk hypotheses or incomplete end-to-end investigations, **
 ---
 
 ## 💡 Ideas
+
+Use IllegalArgumentExceptions and CommandExceptions instead of MultiplatformLogger#error
 
 ---

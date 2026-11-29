@@ -13,6 +13,30 @@ import org.junit.jupiter.api.Test;
 class FlagsTest {
 
     @Test
+    void parseRejectsUnknownFlagsAndMissingValues() {
+        Flags flags = new Flags(new FlagObj<String>("since"));
+
+        assertAll(
+                () -> assertEquals("Unknown flag --unknown",
+                        assertThrows(IllegalArgumentException.class, () -> flags.parse("--unknown=x")).getMessage()),
+                () -> assertEquals("Unknown flag --unknown",
+                        assertThrows(IllegalArgumentException.class, () -> flags.parse("--unknown")).getMessage()),
+                () -> assertEquals("Missing value for --since",
+                        assertThrows(IllegalArgumentException.class, () -> flags.parse("--since")).getMessage()));
+    }
+
+    @Test
+    void parseRejectsInvalidAndOutOfRangeIntegers() {
+        Flags flags = new Flags(new FlagObj<Integer>("x"));
+
+        for (String input : new String[] {"--x=abc", "--x=2147483648", "--x=-2147483649"}) {
+            assertEquals("--x must be a 32-bit integer.",
+                    assertThrows(IllegalArgumentException.class, () -> flags.parse(input)).getMessage(),
+                    input);
+        }
+    }
+
+    @Test
     void getAllRejectsInvalidValuesAndIntegerOverflow() {
         assertAll(
                 () -> {
@@ -116,6 +140,25 @@ class FlagsTest {
                 new Flags(new FlagObj<Boolean>("verbose"), new FlagObj<String>("mode", "fast", "full"));
 
         assertArrayEquals(new String[] {}, flags.suggest("--unknown"));
+    }
+
+    @Test
+    void suggestReturnsEmptyForUnknownFlagValue() {
+        Flags flags = new Flags(new FlagObj<>("mode", "fast", "full"));
+
+        assertArrayEquals(new String[] {"fast", "full"}, flags.suggest("--mode="));
+        assertArrayEquals(new String[] {}, flags.suggest("--bogus="));
+    }
+
+    @Test
+    void suggestKeepsValidDependenciesWhenAnotherFlagHasAnInvalidValue() {
+        Flags flags =
+                new Flags(
+                        new FlagObj<>("checker", "chunk", "region"),
+                        new DependingFlagObj<Integer>("x", "checker", new String[] {"chunk", "region"}),
+                        new DependingFlagObj<Integer>("z", "checker", new String[] {"chunk", "region"}));
+
+        assertArrayEquals(new String[] {"--z="}, flags.suggest("--checker=chunk --x=abc --"));
     }
 
     @Test

@@ -195,12 +195,13 @@ public class DeleteCommand {
                                                     new Flags(
                                                             new FlagObj<>("jarFile", true, false),
                                                             new FlagObj<>("folder", true, false));
-                                            flags.suggest(StringArgumentType.getString(context, "flags"));
+                                            Map<String, Object> values =
+                                                    MainCommand.parseFlags(flags, StringArgumentType.getString(context, "flags"));
 
                                             boolean delPlugin = false;
                                             boolean delFolder = false;
 
-                                            for (Map.Entry<String, Object> entry : flags.getAll().entrySet()) {
+                                            for (Map.Entry<String, Object> entry : values.entrySet()) {
                                                 if (entry.getKey().equalsIgnoreCase("jarFile")) {
                                                     delPlugin = Boolean.parseBoolean(entry.getValue().toString());
                                                 } else {
