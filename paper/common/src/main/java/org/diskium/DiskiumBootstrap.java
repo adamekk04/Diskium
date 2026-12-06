@@ -7,17 +7,26 @@ import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.diskium.commands.MainCommand;
 import org.diskium.objects.TaskObj;
 import org.diskium.utils.ASCII;
+import org.diskium.utils.FileUtils;
 import org.diskium.utils.TasksUtils;
+import java.io.File;
 
 class DiskiumBootstrap implements PluginBootstrap {
 
     @Override
     public void bootstrap(final BootstrapContext context) {
+        // Creating data folder
         context.getDataDirectory().toFile().mkdirs();
+
+        // Sets server directory and plugins directory
+        File pluginDir = context.getDataDirectory().toFile();
 
         TasksUtils.setFiles(
                 context.getDataDirectory().toFile().getAbsoluteFile().getParentFile().getParentFile(),
-                context.getDataDirectory().toFile());
+                pluginDir);
+
+        // Creates default config
+        FileUtils.defaultConfig(pluginDir);
 
         MultiplatformLogger.setLogger(
                 new MultiplatformLogger.Logger() {
@@ -42,6 +51,7 @@ class DiskiumBootstrap implements PluginBootstrap {
                     }
                 });
 
+        // Registers commands
         context
                 .getLifecycleManager()
                 .registerEventHandler(
@@ -52,6 +62,7 @@ class DiskiumBootstrap implements PluginBootstrap {
                                     .register(MainCommand.register(context.getDataDirectory().toFile()));
                         });
 
+        // Logs ASCII art
         context
                 .getLogger()
                 .info(

@@ -12,18 +12,6 @@
 
 > Bugs found by Codex
 
-### BUG-024: Configuration commands are absent on the first startup
-
-- **Severity:** Medium
-- **Location:** paper/common/src/main/java/org/diskium/commands/ConfigCommand.java:45, configs; paper/common/src/main/java/org/diskium/management/ConfigManagement.java:19, getConfig; paper/common/src/main/java/org/diskium/Diskium.java:15, onEnable
-- **Description:** Command registration reads config.yml before onEnable saves the default file, so an initial installation builds an empty config subtree.
-- **Reproduction:** Start the plugin on a clean disposable Paper server without its data directory, then run diskium config backups. Restart and repeat.
-- **Expected behavior:** Default configuration keys are available on the first boot.
-- **Actual behavior:** First boot rejects backups as an argument; after restart it reports backups = true.
-- **Impact:** A new installation cannot use its configuration commands until restarted.
-- **Evidence:** runtime-stage1.log: Incorrect argument ... config backups. runtime-stage3.log: backups = true. The clean-start command event precedes onEnable.
-- **Suggested fix:** Make defaults available before command tree construction or build a stable config schema independently of the on-disk file.
-
 ### BUG-026: Bootstrap configuration is ignored
 
 - **Severity:** Medium

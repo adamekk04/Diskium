@@ -3,6 +3,7 @@ package org.diskium.utils;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.*;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -194,6 +195,24 @@ public class FileUtils {
         }
 
         return null;
+    }
+
+    public static void defaultConfig(File pluginDir) {
+        File config = new File(pluginDir, "config.yml");
+
+        if (!config.exists()) {
+            InputStream stream = FileUtils.class.getResourceAsStream("/config.yml");
+
+            if (stream == null) {
+                throw new IllegalStateException("config.yml not found in resources!");
+            }
+
+            try (stream) {
+                Files.copy(stream, config.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException e) {
+                throw new RuntimeException("Cannot create config.yml", e);
+            }
+        }
     }
 
     /**
