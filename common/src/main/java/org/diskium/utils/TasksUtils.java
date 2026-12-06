@@ -383,22 +383,6 @@ public class TasksUtils {
     }
 
     /**
-      * Moves each verified backup to its original path and removes its registry record.
-      *
-      * @param backups the backups to restore
-      */
-    public static void complete(BackupObj[] backups) {
-        for (BackupObj backup : backups) {
-            if (Objects.equals(backup.getFileHash(), FileUtils.getSha(backup.getItself()))
-                    && FileUtils.move(backup.getItself(), backup.getFile())) {
-                remove(backup);
-            } else {
-                MultiplatformLogger.warn("Backup " + backup + " skipped, because it has invalid sha.");
-            }
-        }
-    }
-
-    /**
       * Removes a backup from {@code backups.txt}.
       *
       * @param backup The backup you want to remove.

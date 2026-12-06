@@ -24,18 +24,6 @@
 - **Evidence:** TasksUtils reconstructs File objects on read; info creates another File and filters task.getFile() == file / backup.getFile() == file.
 - **Suggested fix:** Compare normalized absolute Path values and define behavior for aliases and multiple matching records.
 
-### BUG-031: Deleting a backup only removes its registry entry and leaves the data behind
-
-- **Severity:** Medium
-- **Location:** paper/common/src/main/java/org/diskium/commands/DeleteCommand.java:73, backups; common/src/main/java/org/diskium/utils/TasksUtils.java:251, remove(BackupObj)
-- **Description:** The backup delete command never deletes backup.getItself(). It only rewrites backups.txt.
-- **Reproduction:** Create a disposable backup file plus its two-line registry entry, execute backup delete 1, then inspect the physical file.
-- **Expected behavior:** Delete the selected backup data and update the registry only after success.
-- **Actual behavior:** The command reports Deleted backup 1, but the file remains and becomes unlisted.
-- **Impact:** Disk cleanup does not reclaim space and orphaned backups accumulate.
-- **Evidence:** runtime-stage1.log records deletion; fixture-backup remained with SAVED content. The only called method is TasksUtils.remove.
-- **Suggested fix:** Delete the verified backup path safely, retain the record on failure, and report the actual outcome.
-
 ### BUG-032: Successful queued restoration leaves stale backup records
 
 - **Severity:** Medium

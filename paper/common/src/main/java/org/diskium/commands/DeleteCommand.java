@@ -9,28 +9,32 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
+
 import java.io.File;
 import java.time.LocalDate;
 import java.util.Map;
+
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
+import org.diskium.MultiplatformLogger;
 import org.diskium.management.LogsManagement;
 import org.diskium.management.PluginManagement;
 import org.diskium.objects.BackupObj;
 import org.diskium.objects.FlagObj;
 import org.diskium.objects.TaskObj;
+import org.diskium.utils.FileUtils;
 import org.diskium.utils.Flags;
 import org.diskium.utils.TasksUtils;
 
 public class DeleteCommand {
 
     /**
-      * Builds the delete command with its subcommands.
-      *
-      * @return Builder ready to attach to the parent command.
-      */
+     * Builds the delete command with its subcommands.
+     *
+     * @return Builder ready to attach to the parent command.
+     */
     public static LiteralArgumentBuilder<CommandSourceStack> entry() {
         return Commands.literal("delete")
                 .requires(commandSourceStack -> commandSourceStack.getSender().hasPermission("diskium.delete"))
@@ -52,10 +56,10 @@ public class DeleteCommand {
     }
 
     /**
-      * Builds the backups delete command with its subcommands.
-      *
-      * @return Builder ready to attach to the parent command.
-      */
+     * Builds the backups delete command with its subcommands.
+     *
+     * @return Builder ready to attach to the parent command.
+     */
     public static RequiredArgumentBuilder<CommandSourceStack, ?> backups() {
         return Commands.argument("id", IntegerArgumentType.integer(1))
                 .suggests(
@@ -71,40 +75,37 @@ public class DeleteCommand {
                             BackupObj[] backups = TasksUtils.getBackups();
                             int arg = IntegerArgumentType.getInteger(context, "id") - 1;
 
-                            if (backups != null && arg < backups.length) {
-                                if (!TasksUtils.remove(backups[arg])) {
-                                    context
-                                            .getSource()
-                                            .getSender()
-                                            .sendMessage(
-                                                    Component.text("Cannot delete backup " + (arg + 1), NamedTextColor.RED)
-                                            );
-                                }
-                                context
-                                        .getSource()
-                                        .getSender()
-                                        .sendMessage(
-                                                Component.text("Deleted backup ")
-                                                        .append(Component.text(arg + 1, NamedTextColor.DARK_GREEN)));
-                            } else {
-                                context
-                                        .getSource()
-                                        .getSender()
-                                        .sendMessage(
-                                                Component.text("Backup with id ")
-                                                        .append(Component.text((arg + 1), NamedTextColor.DARK_GREEN))
-                                                        .append(Component.text(" doesn't exist.")));
+                            if (arg >= backups.length || arg < 0) {
+                                throw MainCommand.commandError("Index is out of bound.");
                             }
+
+                            BackupObj backup = backups[arg];
+
+
+                            if (!FileUtils.forceDel(backup.getItself())) {
+                                throw MainCommand.commandError("Cannot delete the backup file.");
+                            }
+
+                            if (!TasksUtils.remove(backup)) {
+                                throw MainCommand.commandError("Backup file deleted, but its registry entry could not be removed.");
+                            }
+
+                            context
+                                    .getSource()
+                                    .getSender()
+                                    .sendMessage(
+                                            Component.text("Deleted backup ")
+                                                    .append(Component.text(arg + 1, NamedTextColor.DARK_GREEN)));
 
                             return Command.SINGLE_SUCCESS;
                         });
     }
 
     /**
-      * Deletes all logs and sends message to the command sender about it.
-      *
-      * @param context Command context.
-      */
+     * Deletes all logs and sends message to the command sender about it.
+     *
+     * @param context Command context.
+     */
     public static void logsExec(CommandContext<CommandSourceStack> context) {
         File[] logs = LogsManagement.getLogs(null, null);
 
@@ -121,12 +122,12 @@ public class DeleteCommand {
     }
 
     /**
-      * Deletes logs in given range and sends message to the command sender about it.
-      *
-      * @param context Command context.
-      * @param since Lower date boundary, or {@code null} for no lower limit.
-      * @param until Upper date boundary, or {@code null} for no upper limit.
-      */
+     * Deletes logs in given range and sends message to the command sender about it.
+     *
+     * @param context Command context.
+     * @param since   Lower date boundary, or {@code null} for no lower limit.
+     * @param until   Upper date boundary, or {@code null} for no upper limit.
+     */
     public static void logsExec(
             CommandContext<CommandSourceStack> context, LocalDate since, LocalDate until) {
         File[] logs = LogsManagement.getLogs(since, until);
@@ -144,10 +145,10 @@ public class DeleteCommand {
     }
 
     /**
-      * Builds the plugins delete command with its subcommands.
-      *
-      * @return Builder ready to attach to the parent command.
-      */
+     * Builds the plugins delete command with its subcommands.
+     *
+     * @return Builder ready to attach to the parent command.
+     */
     public static RequiredArgumentBuilder<CommandSourceStack, ?> pluginDeleter() {
         return Commands.argument("plugin", StringArgumentType.word())
                 .suggests(
@@ -189,7 +190,7 @@ public class DeleteCommand {
                                 .executes(
                                         context -> {
                                             Plugin pl = Bukkit.getPluginManager()
-                                                            .getPlugin(StringArgumentType.getString(context, "plugin"));
+                                                    .getPlugin(StringArgumentType.getString(context, "plugin"));
 
                                             if (pl == null) {
                                                 throw MainCommand.commandError("Plugin doesn't exist");
@@ -229,10 +230,10 @@ public class DeleteCommand {
     }
 
     /**
-      * Builds the task delete command with its subcommands.
-      *
-      * @return Builder ready to attach to the parent command.
-      */
+     * Builds the task delete command with its subcommands.
+     *
+     * @return Builder ready to attach to the parent command.
+     */
     public static RequiredArgumentBuilder<CommandSourceStack, ?> tasks() {
         return Commands.argument("id", IntegerArgumentType.integer(1))
                 .suggests(
