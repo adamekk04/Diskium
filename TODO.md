@@ -24,18 +24,6 @@
 - **Evidence:** TasksUtils reconstructs File objects on read; info creates another File and filters task.getFile() == file / backup.getFile() == file.
 - **Suggested fix:** Compare normalized absolute Path values and define behavior for aliases and multiple matching records.
 
-### BUG-030: Deleting an unknown plugin throws instead of rejecting the name
-
-- **Severity:** Medium
-- **Location:** paper/common/src/main/java/org/diskium/commands/DeleteCommand.java:165, pluginDeleter; paper/common/src/main/java/org/diskium/management/PluginManagement.java:83, del
-- **Description:** Bukkit.getPlugin may return null; the deletion path never checks it before accessing the plugin class or data folder.
-- **Reproduction:** Run plugins delete nonexistent --jarFile, then the --folder variant on an isolated server.
-- **Expected behavior:** Report that the plugin does not exist and do nothing.
-- **Actual behavior:** NullPointerException escapes the command.
-- **Impact:** Typos and casing differences produce internal errors instead of safe validation.
-- **Evidence:** runtime-stage1.log: Cannot invoke org.bukkit.plugin.Plugin.getClass() because pl is null at PluginManagement.java:83.
-- **Suggested fix:** Validate the lookup once before any flags or filesystem operations and report a command syntax error.
-
 ### BUG-031: Deleting a backup only removes its registry entry and leaves the data behind
 
 - **Severity:** Medium

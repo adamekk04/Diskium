@@ -188,9 +188,13 @@ public class DeleteCommand {
                                         })
                                 .executes(
                                         context -> {
-                                            Plugin pl =
-                                                    Bukkit.getPluginManager()
+                                            Plugin pl = Bukkit.getPluginManager()
                                                             .getPlugin(StringArgumentType.getString(context, "plugin"));
+
+                                            if (pl == null) {
+                                                throw MainCommand.commandError("Plugin doesn't exist");
+                                            }
+
                                             Flags flags =
                                                     new Flags(
                                                             new FlagObj<>("jarFile", true, false),
