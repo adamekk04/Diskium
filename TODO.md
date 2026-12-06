@@ -24,18 +24,6 @@
 - **Evidence:** TasksUtils reconstructs File objects on read; info creates another File and filters task.getFile() == file / backup.getFile() == file.
 - **Suggested fix:** Compare normalized absolute Path values and define behavior for aliases and multiple matching records.
 
-### BUG-032: Successful queued restoration leaves stale backup records
-
-- **Severity:** Medium
-- **Location:** paper/common/src/main/java/org/diskium/commands/BackupCommand.java:110, restore; common/src/main/java/org/diskium/utils/TasksUtils.java:186, complete(TaskObj[])
-- **Description:** The command schedules an ordinary move task. Bootstrap removes the task but never removes or updates its backup registry entry; the source backup was consumed by the move.
-- **Reproduction:** Register a disposable file backup, execute backup restore 1 and restart, then list backups and repeat restore.
-- **Expected behavior:** Successful restoration leaves consistent registry state and clearly defined backup retention.
-- **Actual behavior:** The restored file exists, the backup file is gone, but backup list still offers it. Repeated restores create failing jobs.
-- **Impact:** Backup inventory and restore operations become misleading and unusable.
-- **Evidence:** common-audit.log confirms the stale entry; runtime-stage3.log lists the backup after bootstrap restored fixture-original and consumed fixture-backup.
-- **Suggested fix:** Persist restoration as a distinct operation with a backup ID, and atomically update task/backup metadata after verification.
-
 ### BUG-040: Restoration cannot recover files whose parent directories were removed
 
 - **Severity:** Medium

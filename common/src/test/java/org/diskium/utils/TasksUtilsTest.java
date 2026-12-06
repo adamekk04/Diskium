@@ -340,14 +340,40 @@ public class TasksUtilsTest {
                 pluginDir.toPath().resolve("backups.txt"),
                 List.of(original.toString(), backupHash, backup.toString()));
 
-        TasksUtils.restore(backupObj);
+        assertTrue(TasksUtils.restore(backupObj));
+        assertEquals(1, TasksUtils.getBackups().length);
         TaskObj[] tasks = TasksUtils.getTasks();
         assertEquals(1, tasks.length);
+        assertEquals(TaskObj.Types.BACKUP, tasks[0].getType());
         TasksUtils.complete(tasks);
 
         assertFalse(Files.exists(backup));
         assertEquals("backup data", Files.readString(original));
         assertTrue(Files.readAllLines(pluginDir.toPath().resolve("backups.txt")).isEmpty());
+        assertTrue(Files.readAllLines(pluginDir.toPath().resolve("tasks.txt")).isEmpty());
+    }
+
+    @Test
+    void completeFinishesRestoreCleanupAfterRestart() throws IOException {
+        TasksUtils.mkFiles();
+
+        Path original = tempDir.resolve("original.txt");
+        Path backup = Files.writeString(tempDir.resolve("backup.txt"), "backup data");
+        String backupHash = FileUtils.getSha(backup.toFile());
+        Path backupRegistry = pluginDir.toPath().resolve("backups.txt");
+        Files.write(backupRegistry, List.of(original.toString(), backupHash, backup.toString()));
+
+        assertTrue(TasksUtils.restore(new BackupObj(original.toFile(), backup.toFile(), backupHash)));
+        assertEquals(1, TasksUtils.getTasks().length);
+        Files.move(backup, original);
+
+        TaskObj[] pendingCleanup = TasksUtils.getTasks();
+        assertEquals(1, pendingCleanup.length);
+        TasksUtils.complete(pendingCleanup);
+
+        assertEquals("backup data", Files.readString(original));
+        assertTrue(Files.readAllLines(backupRegistry).isEmpty());
+        assertTrue(Files.readAllLines(pluginDir.toPath().resolve("tasks.txt")).isEmpty());
     }
 
     @Test
@@ -366,13 +392,14 @@ public class TasksUtilsTest {
         Path registry = pluginDir.toPath().resolve("backups.txt");
         Files.write(registry, List.of(original.toString(), backupHash, backup.toString()));
 
-        TasksUtils.restore(backupObj);
+        assertTrue(TasksUtils.restore(backupObj));
         Files.writeString(backup, "corrupt backup");
         TaskObj[] tasks = TasksUtils.getTasks();
 
         assertEquals(0, tasks.length);
         assertEquals("good destination", Files.readString(original));
         assertEquals("corrupt backup", Files.readString(backup));
+        assertEquals(List.of(original.toString(), backupHash, backup.toString()), Files.readAllLines(registry));
         assertEquals(4, Files.readAllLines(pluginDir.toPath().resolve("tasks.txt")).size());
     }
 

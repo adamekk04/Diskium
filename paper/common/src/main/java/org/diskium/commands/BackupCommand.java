@@ -110,7 +110,9 @@ public class BackupCommand {
 
                                                             if (backups.length > index - 1) {
                                                                 BackupObj backup = backups[index - 1];
-                                                                TasksUtils.restore(backup);
+                                                                if (!TasksUtils.restore(backup)) {
+                                                                    throw MainCommand.commandError("Cannot queue restore for backup " + index + ".");
+                                                                }
                                                             } else {
                                                                 context
                                                                         .getSource()

@@ -15,7 +15,7 @@ public class TasksUtils {
     file
     sha of file
     replacementFile or '1', if its deletion task
-    sha of replacementFile or anything, if its deletion task
+    sha of replacementFile, BACKUP:<destination hash or empty>, or '1' for deletion
 
     backups.txt has this format:
     file
@@ -25,13 +25,14 @@ public class TasksUtils {
 
     private static File serverRoot;
     private static File pluginFile;
+    private static final String BACKUP_PREFIX = "BACKUP:";
 
     /**
-      * Creates the plugin directory and any missing {@code backups.txt} or {@code tasks.txt} files.
-      *
-      * @return {@code true} if at least one registry file was created and no I/O error occurred;
-      *     {@code false} if both files already existed or creation failed
-      */
+     * Creates the plugin directory and any missing {@code backups.txt} or {@code tasks.txt} files.
+     *
+     * @return {@code true} if at least one registry file was created and no I/O error occurred;
+     * {@code false} if both files already existed or creation failed
+     */
     public static boolean mkFiles() {
         boolean buffer = false;
 
@@ -62,10 +63,10 @@ public class TasksUtils {
     }
 
     /**
-      * Fetches all tasks from {@code tasks.txt}
-      *
-      * @return Array of {@code TaskObj}
-      */
+     * Fetches all tasks from {@code tasks.txt}
+     *
+     * @return Array of {@code TaskObj}
+     */
     public static TaskObj[] getTasks() {
         List<TaskObj> tasks = new ArrayList<>();
         File taskFile = new File(pluginFile, "tasks.txt");
@@ -81,11 +82,10 @@ public class TasksUtils {
 
                 if (sha == null || mode == null || sha2 == null) {
                     MultiplatformLogger.error("tasks.txt may be corrupted.");
+                    return tasks.toArray(TaskObj[]::new);
                 }
 
-                if (mode == null) {
-                    return tasks.toArray(TaskObj[]::new);
-                } else if (mode.equals("1")) {
+                if (mode.equals("1")) {
                     TaskObj task = new TaskObj(true, path, null, sha, getType(path));
 
                     if (Objects.equals(task.getFileHash(), FileUtils.getSha(path))
@@ -93,6 +93,16 @@ public class TasksUtils {
                         tasks.add(task);
                     } else {
                         MultiplatformLogger.warn("Invalid sha of task " + task);
+                    }
+                } else if (sha2.startsWith(BACKUP_PREFIX)) {
+                    String destinationHash = sha2.substring(BACKUP_PREFIX.length());
+                    TaskObj task = new TaskObj(false, path, new File(mode), sha, destinationHash.isEmpty()
+                            ? null : destinationHash, TaskObj.Types.BACKUP);
+
+                    if (backupReadyToMove(task) || backupAlreadyMoved(task)) {
+                        tasks.add(task);
+                    } else {
+                        MultiplatformLogger.warn("Backup restore files no longer match the task: " + task);
                     }
                 } else {
                     TaskObj task = new TaskObj(false, path, new File(mode), getType(path));
@@ -119,10 +129,10 @@ public class TasksUtils {
     }
 
     /**
-      * Fetches all backups from {@code backups.txt}
-      *
-      * @return Array of {@code BackupObj}
-      */
+     * Fetches all backups from {@code backups.txt}
+     *
+     * @return Array of {@code BackupObj}
+     */
     public static BackupObj[] getBackups() {
         List<BackupObj> backups = new ArrayList<>();
         File backupFile = new File(pluginFile, "backups.txt");
@@ -159,11 +169,11 @@ public class TasksUtils {
     }
 
     /**
-      * Adds a task into {@code tasks.txt}.
-      *
-      * @param task Task you want to add.
-      * @return Whether the action was successful
-      */
+     * Adds a task into {@code tasks.txt}.
+     *
+     * @param task Task you want to add.
+     * @return Whether the action was successful
+     */
     public static boolean add(TaskObj task) {
         if (task.getFile().toString().contains("\n") || (task.getReplacementFile() != null && task.getReplacementFile().toString().contains("\n"))) {
             MultiplatformLogger.error("Cannot add new task, because file contains line break.");
@@ -189,7 +199,7 @@ public class TasksUtils {
             } else {
                 fw.write(task.getReplacementFile().toString());
                 fw.write(System.lineSeparator());
-                fw.write(task.getReplacementFileHash());
+                fw.write(registryReplacementHash(task));
             }
 
             fw.write(System.lineSeparator());
@@ -226,11 +236,11 @@ public class TasksUtils {
     }
 
     /**
-      * Adds a backup into {@code backups.txt} and creates a backup of that file.
-      *
-      * @param backup Backup you want to add.
-      * @return Whether the action was successful
-      */
+     * Adds a backup into {@code backups.txt} and creates a backup of that file.
+     *
+     * @param backup Backup you want to add.
+     * @return Whether the action was successful
+     */
     public static boolean add(BackupObj backup) {
         if (backup.getFile().toString().contains("\n") || backup.getItself().toString().contains("\n")) {
             MultiplatformLogger.error("Cannot add new backup, because file contains line break.");
@@ -273,10 +283,10 @@ public class TasksUtils {
     }
 
     /**
-      * Executes each deletion or move and then removes its task record.
-      *
-      * @param tasks the tasks to execute
-      */
+     * Executes each deletion or move and then removes its task record.
+     *
+     * @param tasks the tasks to execute
+     */
     public static void complete(TaskObj[] tasks) {
         for (TaskObj task : tasks) {
             if (task.getDelete()) {
@@ -303,8 +313,13 @@ public class TasksUtils {
                 continue;
             }
 
+            if (task.getType() == TaskObj.Types.BACKUP) {
+                completeBackupRestore(task);
+                continue;
+            }
+
             if (Objects.equals(task.getFileHash(), FileUtils.getSha(task.getFile()))
-            && Objects.equals(task.getReplacementFileHash(), FileUtils.getSha(task.getReplacementFile()))) {
+                    && Objects.equals(task.getReplacementFileHash(), FileUtils.getSha(task.getReplacementFile()))) {
                 boolean success;
 
                 File modifiedRegion = task.getFile();
@@ -323,18 +338,68 @@ public class TasksUtils {
         }
     }
 
+    private static boolean backupReadyToMove(TaskObj task) {
+        File destination = task.getReplacementFile();
+        String oldHash = task.getReplacementFileHash();
+
+        return Files.isRegularFile(task.getFile().toPath())
+                && task.getFileHash().equals(FileUtils.getSha(task.getFile()))
+                && (oldHash == null ? Files.notExists(destination.toPath())
+                        : oldHash.equals(FileUtils.getSha(destination)));
+    }
+
+    private static boolean backupAlreadyMoved(TaskObj task) {
+        File destination = task.getReplacementFile();
+
+        return Files.notExists(task.getFile().toPath())
+                && Files.isRegularFile(destination.toPath())
+                && task.getFileHash().equals(FileUtils.getSha(destination));
+    }
+
+    private static void completeBackupRestore(TaskObj task) {
+        File destination = task.getReplacementFile();
+        File source = task.getFile();
+
+        if (!backupAlreadyMoved(task)) {
+            if (!backupReadyToMove(task)) {
+                MultiplatformLogger.warn("Backup restore files no longer match the task: " + task);
+                return;
+            }
+            if (task.getReplacementFileHash() != null && destination.getName().endsWith(".mca")
+                    && Parser.areModified(destination, source)) {
+                return;
+            }
+            if (!FileUtils.move(source, destination)) {
+                return;
+            }
+        }
+
+        if (!remove(new BackupObj(destination, source, task.getFileHash())) || !remove(task)) {
+            MultiplatformLogger.error("Backup restored, but its registry cleanup is still pending: " + task);
+        }
+    }
+
+    private static String registryReplacementHash(TaskObj task) {
+        if (task.getDelete()) {
+            return "1";
+        }
+
+        String hash = task.getReplacementFileHash();
+        return task.getType() == TaskObj.Types.BACKUP ? BACKUP_PREFIX + Objects.toString(hash, "") : hash;
+    }
+
     /**
-      * Removes a task from {@code tasks.txt}.
-      *
-      * @param task The task you want to remove.
-      */
+     * Removes a task from {@code tasks.txt}.
+     *
+     * @param task The task you want to remove.
+     */
     public static boolean remove(TaskObj task) {
         Path taskFile = new File(pluginFile, "tasks.txt").toPath();
 
         try {
             List<String> lines = Files.readAllLines(taskFile);
             String mode = task.getDelete() ? "1" : task.getReplacementFile().toString();
-            String replacementHash = task.getDelete() ? "1" : task.getReplacementFileHash();
+            String replacementHash = registryReplacementHash(task);
 
             for (int i = 0; i + 3 < lines.size(); i += 4) {
                 if (Objects.equals(lines.get(i), task.getFile().toString())
@@ -342,21 +407,7 @@ public class TasksUtils {
                         && Objects.equals(lines.get(i + 2), mode)
                         && Objects.equals(lines.get(i + 3), replacementHash)) {
                     lines.subList(i, i + 4).clear();
-                    Path temporaryFile = Files.createTempFile(taskFile.getParent(), ".tasks-", ".tmp");
-                    try {
-                        Files.write(temporaryFile, lines);
-                        try {
-                            Files.move(
-                                    temporaryFile,
-                                    taskFile,
-                                    StandardCopyOption.ATOMIC_MOVE,
-                                    StandardCopyOption.REPLACE_EXISTING);
-                        } catch (AtomicMoveNotSupportedException e) {
-                            Files.move(temporaryFile, taskFile, StandardCopyOption.REPLACE_EXISTING);
-                        }
-                    } finally {
-                        Files.deleteIfExists(temporaryFile);
-                    }
+                    rewriteRegistry(taskFile, lines);
                     return true;
                 }
             }
@@ -373,20 +424,35 @@ public class TasksUtils {
         return false;
     }
 
+    private static void rewriteRegistry(Path registry, List<String> lines) throws IOException {
+        Path temporaryFile = Files.createTempFile(registry.getParent(), "." + registry.getFileName(), ".tmp");
+        try {
+            Files.write(temporaryFile, lines);
+            try {
+                Files.move(temporaryFile, registry, StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(temporaryFile, registry, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(temporaryFile);
+        }
+    }
+
     static Path deletionQuarantine(TaskObj task) {
         String id = UUID.nameUUIDFromBytes(
-                (task.getFile().getAbsolutePath() + "\n" + task.getFileHash())
-                        .getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                        (task.getFile().getAbsolutePath() + "\n" + task.getFileHash())
+                                .getBytes(java.nio.charset.StandardCharsets.UTF_8))
                 .toString();
         Path file = task.getFile().toPath();
         return file.resolveSibling(file.getFileName() + ".diskium-delete-" + id);
     }
 
     /**
-      * Removes a backup from {@code backups.txt}.
-      *
-      * @param backup The backup you want to remove.
-      */
+     * Removes a backup from {@code backups.txt}.
+     *
+     * @param backup The backup you want to remove.
+     */
     public static boolean remove(BackupObj backup) {
         Path backupFile = new File(pluginFile, "backups.txt").toPath();
 
@@ -398,11 +464,11 @@ public class TasksUtils {
                         && Objects.equals(lines.get(i + 1), backup.getFileHash())
                         && Objects.equals(lines.get(i + 2), backup.getItself().toString())) {
                     lines.subList(i, i + 3).clear();
-                    break;
+                    rewriteRegistry(backupFile, lines);
+                    return true;
                 }
             }
 
-            Files.write(backupFile, lines);
             return true;
         } catch (SecurityException e) {
             MultiplatformLogger.error("Cannot remove backup from backups.txt, due to security reasons.");
@@ -421,33 +487,41 @@ public class TasksUtils {
      *
      * @param backup A backup you want to restore.
      */
-    public static void restore(BackupObj backup) {
+    public static boolean restore(BackupObj backup) {
         if (!backup.getFileHash().equals(FileUtils.getSha(backup.getItself()))) {
             MultiplatformLogger.warn("Hash of " + backup + " is wrong.");
-            return;
+            return false;
+        }
+
+        File destination = backup.getFile();
+        String destinationHash = null;
+        if (!Files.notExists(destination.toPath())) {
+            destinationHash = FileUtils.getSha(destination);
+            if (destinationHash == null) {
+                return false;
+            }
         }
 
         TaskObj task = new TaskObj(
                 false,
                 backup.getItself(),
-                backup.getFile(),
+                destination,
                 backup.getFileHash(),
+                destinationHash,
                 TaskObj.Types.BACKUP
         );
 
-        if (remove(backup)) {
-            add(task);
-        }
+        return add(task);
     }
 
     /**
-      * Classifies a path by its location or filename suffix.
-      *
-      * @param file the path to classify
-      * @return {@code PLUGINS} for paths starting with the plugins directory, {@code WORLD} for the
-      *     {@code .mca} suffix, {@code LOGS} for paths starting with the logs directory, or {@code
-      *     OTHER}
-      */
+     * Classifies a path by its location or filename suffix.
+     *
+     * @param file the path to classify
+     * @return {@code PLUGINS} for paths starting with the plugins directory, {@code WORLD} for the
+     * {@code .mca} suffix, {@code LOGS} for paths starting with the logs directory, or {@code
+     * OTHER}
+     */
     public static TaskObj.Types getType(File file) {
         if (file.getPath().startsWith(new File(serverRoot, "plugins").toString()))
             return TaskObj.Types.PLUGINS;
@@ -458,11 +532,11 @@ public class TasksUtils {
     }
 
     /**
-      * Sets server directory and plugin directory.
-      *
-      * @param serverDir Server directory.
-      * @param pluginDir Plugin directory.
-      */
+     * Sets server directory and plugin directory.
+     *
+     * @param serverDir Server directory.
+     * @param pluginDir Plugin directory.
+     */
     public static void setFiles(File serverDir, File pluginDir) {
         serverRoot = serverDir;
         pluginFile = pluginDir;

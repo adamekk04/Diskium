@@ -21,17 +21,20 @@ public class TaskObj {
       * @param type the task category
       */
     public TaskObj(boolean delete, File file, File replacementFile, Types type) {
-        this.delete = delete;
-        this.file = file;
-        this.replacementFile = replacementFile;
-        this.type = type;
-        this.fileHash = FileUtils.getSha(file);
-        this.replacementFileHash = replacementFile == null ? null : FileUtils.getSha(replacementFile);
+        this(delete, file, replacementFile, FileUtils.getSha(file), type);
     }
 
     public TaskObj(boolean delete, File file, File replacementFile, String hash, Types type) {
-        this(delete, file, replacementFile, type);
+        this(delete, file, replacementFile, hash, FileUtils.getSha(replacementFile), type);
+    }
+
+    public TaskObj(boolean delete, File file, File replacementFile, String hash, String replacementHash, Types type) {
+        this.delete = delete;
+        this.file = file;
+        this.replacementFile = replacementFile;
         this.fileHash = hash;
+        this.replacementFileHash = replacementHash;
+        this.type = type;
     }
 
     public boolean getDelete() {
