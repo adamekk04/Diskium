@@ -41,6 +41,18 @@ public class ConfigManagement {
         return Diskium.getInstance().getConfig().get(name);
     }
 
+    public static Object getSingleConfig(String name, File dir) {
+        Map<String, Object> map = getConfig(dir);
+
+        for (Map.Entry<String, Object> entry : map.entrySet()) {
+            if (entry.getKey().equalsIgnoreCase(name)) {
+                return entry.getValue();
+            }
+        }
+
+        return null;
+    }
+
     /**
       * Sets a new value to a configuration.
       *

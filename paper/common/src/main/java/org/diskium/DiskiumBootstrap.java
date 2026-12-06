@@ -5,10 +5,13 @@ import io.papermc.paper.plugin.bootstrap.BootstrapContext;
 import io.papermc.paper.plugin.bootstrap.PluginBootstrap;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.diskium.commands.MainCommand;
+import org.diskium.management.ConfigManagement;
 import org.diskium.objects.TaskObj;
 import org.diskium.utils.ASCII;
 import org.diskium.utils.FileUtils;
 import org.diskium.utils.TasksUtils;
+
+import javax.swing.plaf.multi.MultiPanelUI;
 import java.io.File;
 
 class DiskiumBootstrap implements PluginBootstrap {
@@ -73,6 +76,12 @@ class DiskiumBootstrap implements PluginBootstrap {
         context.getLogger().info("Checking for tasks to do before server startup.");
 
         if (TasksUtils.mkFiles()) return;
+
+        // Checks, if bootstrap is allowed
+        if (ConfigManagement.getSingleConfig("bootstrap", pluginDir) != Boolean.TRUE) {
+            MultiplatformLogger.info("Exiting bootstrap");
+            return;
+        }
 
         TaskObj[] tasks = TasksUtils.getTasks();
 

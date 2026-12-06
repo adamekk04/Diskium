@@ -12,18 +12,6 @@
 
 > Bugs found by Codex
 
-### BUG-026: Bootstrap configuration is ignored
-
-- **Severity:** Medium
-- **Location:** paper/common/src/main/java/org/diskium/DiskiumBootstrap.java:15, bootstrap; paper/common/src/main/resources/config.yml:1
-- **Description:** The exposed bootstrap setting is never read. Its documented early-exit behavior cannot affect queued startup actions.
-- **Reproduction:** Set bootstrap:false in a disposable config, queue deletion of a marker, and restart. Also inspect the true setting path; neither is consulted.
-- **Expected behavior:** Define and honor the setting that controls skipping/exiting queued bootstrap work.
-- **Actual behavior:** The queued marker is deleted and all tasks are processed regardless of the setting.
-- **Impact:** Operators cannot use the advertised setting to suspend startup work.
-- **Evidence:** runtime-stage2.log shows Found 1 task and the marker is absent; runtime-stage3.log confirms bootstrapFalseMarkerExists=false. There is no configuration read in bootstrap.
-- **Suggested fix:** Load and validate bootstrap policy before processing the queue; document an unambiguous meaning for true and false.
-
 ### BUG-028: Plugin info mutates author metadata
 
 - **Severity:** Medium
