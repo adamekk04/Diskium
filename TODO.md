@@ -12,18 +12,6 @@
 
 > Bugs found by Codex
 
-### BUG-028: Plugin info mutates author metadata
-
-- **Severity:** Medium
-- **Location:** paper/common/src/main/java/org/diskium/management/PluginManagement.java:118, PluginManagement.info
-- **Description:** The authors list returned from PluginMeta is modified with removeFirst to format the output.
-- **Reproduction:** Run plugins info Diskium twice on the disposable Paper server.
-- **Expected behavior:** Repeated read-only information queries leave metadata unchanged.
-- **Actual behavior:** The first call shows the author; the second shows Authors: None. Immutable metadata implementations would instead throw.
-- **Impact:** Corrupts plugin metadata used by other commands/plugins and can cause runtime incompatibilities.
-- **Evidence:** runtime-stage1.log records Author: adamekk04 followed by Authors: None in two consecutive queries.
-- **Suggested fix:** Iterate or join the list without modification; copy before any local mutation.
-
 ### BUG-029: Plugin task and backup membership always compare unequal File instances
 
 - **Severity:** Low

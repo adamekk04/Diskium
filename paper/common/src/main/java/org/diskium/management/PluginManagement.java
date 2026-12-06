@@ -154,11 +154,9 @@ public class PluginManagement {
                                         !authors.isEmpty() ? meta.getAuthors().getFirst() : "None",
                                         NamedTextColor.WHITE));
 
-        if (!authors.isEmpty()) {
-            authors.removeFirst();
-        }
+        for (int i = 1; i < authors.size(); i++) {
+            String author = authors.get(i);
 
-        for (String author : authors) {
             textComponent =
                     textComponent
                             .append(Component.text(", ", NamedTextColor.WHITE))
