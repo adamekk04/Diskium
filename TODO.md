@@ -24,18 +24,6 @@
 - **Evidence:** TasksUtils reconstructs File objects on read; info creates another File and filters task.getFile() == file / backup.getFile() == file.
 - **Suggested fix:** Compare normalized absolute Path values and define behavior for aliases and multiple matching records.
 
-### BUG-040: Restoration cannot recover files whose parent directories were removed
-
-- **Severity:** Medium
-- **Location:** common/src/main/java/org/diskium/utils/FileUtils.java:66, move; common/src/main/java/org/diskium/utils/TasksUtils.java:186, complete
-- **Description:** Files.move is called without creating or validating the original parent tree.
-- **Reproduction:** Create a disposable backup and restore it to missing-parent/dest through a queued restore.
-- **Expected behavior:** Recreate validated destination parents when restoring deleted files, or clearly reject the restore before scheduling.
-- **Actual behavior:** NoSuchFileException is reduced to Could not move file because it does not exist; the source exists but the task remains indefinitely failing.
-- **Impact:** Restoring a file inside a removed plugin/world folder does not work.
-- **Evidence:** common-audit.log: missing restore parent fails and keeps task; source file remains intact.
-- **Suggested fix:** Safely create and validate allowed parent directories and distinguish missing source from missing destination ancestry.
-
 ### BUG-041: Invalid date patterns pass validation and later throw unchecked exceptions
 
 - **Severity:** Medium

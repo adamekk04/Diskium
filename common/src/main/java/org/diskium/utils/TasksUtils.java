@@ -369,6 +369,16 @@ public class TasksUtils {
                     && Parser.areModified(destination, source)) {
                 return;
             }
+
+            Path parent = destination.toPath().toAbsolutePath().getParent();
+
+            try {
+                createMissingRestoreParent(parent);
+            } catch (IOException | SecurityException e) {
+                MultiplatformLogger.error("Couldn't prepare restore directory " + parent + ": " + e.getMessage());
+                return;
+            }
+
             if (!FileUtils.move(source, destination)) {
                 return;
             }
@@ -377,6 +387,28 @@ public class TasksUtils {
         if (!remove(new BackupObj(destination, source, task.getFileHash())) || !remove(task)) {
             MultiplatformLogger.error("Backup restored, but its registry cleanup is still pending: " + task);
         }
+    }
+
+    private static void createMissingRestoreParent(Path parent) throws IOException {
+        if (parent == null) {
+            throw new IOException("Restore destination has no parent directory.");
+        }
+        if (Files.isDirectory(parent)) {
+            return;
+        }
+
+        Path ancestor = parent;
+        while (Files.notExists(ancestor, LinkOption.NOFOLLOW_LINKS)) {
+            if (ancestor.endsWith("..")) {
+                throw new IOException("Restore directory traverses a missing parent.");
+            }
+            ancestor = ancestor.getParent();
+        }
+        if (!ancestor.toRealPath().startsWith(serverRoot.toPath().toRealPath())) {
+            throw new IOException("Cannot create restore directories outside the server directory.");
+        }
+
+        Files.createDirectories(parent);
     }
 
     private static String registryReplacementHash(TaskObj task) {

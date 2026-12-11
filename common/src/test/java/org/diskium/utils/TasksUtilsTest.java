@@ -11,6 +11,8 @@ import org.diskium.objects.BackupObj;
 import org.diskium.objects.TaskObj;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 public class TasksUtilsTest {
@@ -351,6 +353,53 @@ public class TasksUtilsTest {
         assertEquals("backup data", Files.readString(original));
         assertTrue(Files.readAllLines(pluginDir.toPath().resolve("backups.txt")).isEmpty());
         assertTrue(Files.readAllLines(pluginDir.toPath().resolve("tasks.txt")).isEmpty());
+    }
+
+    @Test
+    void completeRestoresBackupWhenDestinationParentsWereRemoved() throws IOException {
+        TasksUtils.mkFiles();
+        Path original = serverDir.toPath().resolve("plugins/Example/config.yml");
+        Path backup = tempDir.resolve("backup.yml");
+        Files.createDirectories(original.getParent());
+        Files.writeString(original, "backup data");
+        assertTrue(TasksUtils.add(new BackupObj(original.toFile(), backup.toFile())));
+        Files.delete(original);
+        Files.delete(original.getParent());
+        Files.delete(original.getParent().getParent());
+
+        assertTrue(TasksUtils.restore(TasksUtils.getBackups()[0]));
+        assertFalse(Files.exists(original.getParent()));
+        TasksUtils.complete(TasksUtils.getTasks());
+
+        assertEquals("backup data", Files.readString(original));
+        assertFalse(Files.exists(backup));
+        assertTrue(Files.readAllLines(pluginDir.toPath().resolve("backups.txt")).isEmpty());
+        assertTrue(Files.readAllLines(pluginDir.toPath().resolve("tasks.txt")).isEmpty());
+    }
+
+    @Test
+    @EnabledOnOs(OS.LINUX)
+    void completeKeepsBackupWhenMissingDestinationParentLeadsOutsideServer() throws IOException {
+        TasksUtils.mkFiles();
+        Path plugins = Files.createDirectories(serverDir.toPath().resolve("plugins"));
+        Path original = plugins.resolve("Example/config.yml");
+        Path backup = tempDir.resolve("backup.yml");
+        Files.createDirectory(original.getParent());
+        Files.writeString(original, "backup data");
+        assertTrue(TasksUtils.add(new BackupObj(original.toFile(), backup.toFile())));
+        Files.delete(original);
+        Files.delete(original.getParent());
+        assertTrue(TasksUtils.restore(TasksUtils.getBackups()[0]));
+
+        Path outside = Files.createDirectory(tempDir.resolve("outside"));
+        Files.delete(plugins);
+        Files.createSymbolicLink(plugins, outside);
+        TasksUtils.complete(TasksUtils.getTasks());
+
+        assertFalse(Files.exists(outside.resolve("Example")));
+        assertEquals("backup data", Files.readString(backup));
+        assertEquals(1, TasksUtils.getBackups().length);
+        assertEquals(1, TasksUtils.getTasks().length);
     }
 
     @Test
