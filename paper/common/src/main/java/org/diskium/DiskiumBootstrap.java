@@ -55,8 +55,7 @@ class DiskiumBootstrap implements PluginBootstrap {
                 });
 
         // Registers commands
-        context
-                .getLifecycleManager()
+        context.getLifecycleManager()
                 .registerEventHandler(
                         LifecycleEvents.COMMANDS,
                         commands -> {
@@ -66,8 +65,7 @@ class DiskiumBootstrap implements PluginBootstrap {
                         });
 
         // Logs ASCII art
-        context
-                .getLogger()
+        context.getLogger()
                 .info(
                         ASCII.printASCII(
                                 "Paper",
@@ -75,11 +73,10 @@ class DiskiumBootstrap implements PluginBootstrap {
                                 ServerBuildInfo.buildInfo().minecraftVersionName()));
         context.getLogger().info("Checking for tasks to do before server startup.");
 
-        if (TasksUtils.mkFiles()) return;
+        TasksUtils.mkFiles();
 
         // Checks, if bootstrap is allowed
         if (ConfigManagement.getSingleConfig("bootstrap", pluginDir) != Boolean.TRUE) {
-            MultiplatformLogger.info("Exiting bootstrap");
             return;
         }
 

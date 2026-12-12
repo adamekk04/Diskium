@@ -48,18 +48,6 @@
 - **Evidence:** runtime-stage2.log records both enable and disable suggestion lists with embedded versions.
 - **Suggested fix:** Suggest plugin.getName(), filter by typed prefix and verify offered strings parse successfully.
 
-### BUG-045: Creating an unrelated missing registry skips already queued startup tasks
-
-- **Severity:** Medium
-- **Location:** paper/common/src/main/java/org/diskium/DiskiumBootstrap.java:51, bootstrap; common/src/main/java/org/diskium/utils/TasksUtils.java:22, mkFiles
-- **Description:** mkFiles returns true if either registry was created, and bootstrap treats that as a reason to return even if tasks.txt already contains work.
-- **Reproduction:** Code-confirmed: in a disposable plugin directory keep a populated tasks.txt but remove only backups.txt; start the server.
-- **Expected behavior:** Initialize the missing backup registry and still process existing tasks.
-- **Actual behavior:** mkFiles creates backups.txt, returns true, and bootstrap exits without reading tasks.txt.
-- **Impact:** Scheduled deletes/restores are silently delayed by an extra restart.
-- **Evidence:** TasksUtils.mkFiles sets buffer=true for backups.createNewFile at lines 36-38; bootstrap immediately returns on that value.
-- **Suggested fix:** Separate initialization success from whether task work exists; only stop bootstrap on a real initialization failure.
-
 ### BUG-046: Failed log deletions are reported as successful completion
 
 - **Severity:** Medium
