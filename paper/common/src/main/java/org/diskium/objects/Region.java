@@ -50,10 +50,14 @@ public class Region {
       * @param world The world containing the region.
       */
     public Region(File file, World world) {
+        this.world = world;
         Sector sector = new Sector(file);
+        if (sector.getCorruption()) {
+            return;
+        }
+
         this.x = sector.getX();
         this.z = sector.getZ();
-        this.world = world;
         this.chunks = WorldManagement.getGeneratedChunksInRegion(this);
     }
 

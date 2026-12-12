@@ -38,6 +38,16 @@ class ParserTest {
     }
 
     @Test
+    void parseSkipsRegionWithMissingOrNonnumericCoordinates() throws IOException {
+        Path validRegion = getTestRegionFile().toPath();
+        Path missingCoordinate = Files.copy(validRegion, tempDir.resolve("r.1.mca"));
+        Path nonnumericCoordinate = Files.copy(validRegion, tempDir.resolve("r.1.abc.mca"));
+
+        assertEquals(0, Parser.parse(missingCoordinate.toFile()).length);
+        assertEquals(0, Parser.parse(nonnumericCoordinate.toFile()).length);
+    }
+
+    @Test
     void removeChunk() {
         File missingFile = tempDir.resolve("r.1.2.mca").toFile();
         File regionFile = getTestRegionFile();

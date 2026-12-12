@@ -48,18 +48,6 @@
 - **Evidence:** runtime-stage2.log records both enable and disable suggestion lists with embedded versions.
 - **Suggested fix:** Suggest plugin.getName(), filter by typed prefix and verify offered strings parse successfully.
 
-### BUG-044: Malformed region filenames crash region scanning
-
-- **Severity:** Medium
-- **Location:** common/src/main/java/org/diskium/mca/Sector.java:34, constructor; paper/common/src/main/java/org/diskium/management/WorldManagement.java:309, getRegionFiles
-- **Description:** Coordinate parsing assumes two numeric components. The constructor catches NumberFormatException but not missing components; the range scanner catches neither.
-- **Reproduction:** Create a disposable valid-sized 16 KiB file named r.1.mca and invoke Parser.parse; separately place a nonnumeric .mca name in a disposable range directory.
-- **Expected behavior:** Reject/report invalid region names without aborting scans or assigning default coordinates.
-- **Actual behavior:** r.1.mca throws ArrayIndexOutOfBoundsException; nonnumeric range names throw NumberFormatException.
-- **Impact:** A stray/renamed region file can break world management; fallback zero coordinates can also misrepresent damaged input.
-- **Evidence:** common-audit.log confirms valid-sized malformed region filename crashes parser. Sector accesses regionCoords[1] unconditionally.
-- **Suggested fix:** Validate the complete r.<signed-int>.<signed-int>.mca grammar, bounds and header before constructing a region.
-
 ### BUG-045: Creating an unrelated missing registry skips already queued startup tasks
 
 - **Severity:** Medium

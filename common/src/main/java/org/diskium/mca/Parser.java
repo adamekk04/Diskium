@@ -13,14 +13,14 @@ public class Parser {
       * Reads global coordinates of chunks listed in a region file's location table.
       *
       * @param file the region file
-      * @return coordinate pairs {@code {x, z}}, or an empty array if the initial file check fails
+      * @return coordinate pairs {@code {x, z}}, or an empty array if the region cannot be read
       */
     public static int[][] parse(File file) {
         if (!isValid(file)) return new int[0][0];
 
         Sector sector = new Sector(file);
 
-        return sector.getChunks();
+        return sector.getCorruption() ? new int[0][0] : sector.getChunks();
     }
 
     /**

@@ -318,7 +318,9 @@ public class WorldManagement {
 
         for (File file : files) {
             Sector sector = new Sector(file);
-            chunks.addAll(coordsToChunk(sector.getChunks(), world));
+            if (!sector.getCorruption()) {
+                chunks.addAll(coordsToChunk(sector.getChunks(), world));
+            }
         }
 
         return chunks.toArray(Chunk[]::new);
@@ -357,16 +359,18 @@ public class WorldManagement {
                         return false;
                     }
 
-                    String[] parts = file.getName().replace("r.", "").replace(".mca", "").split("\\.");
+                    Sector sector = new Sector(file);
+                    if (sector.getCorruption()) {
+                        return false;
+                    }
 
-                    int x = Integer.parseInt(parts[0]);
-                    int z = Integer.parseInt(parts[1]);
+                    int x = sector.getX();
+                    int z = sector.getZ();
 
                     if (in) {
                         return Math.abs(regionX - x) < regionRadius && Math.abs(regionZ - z) < regionRadius;
-                    } else {
-                        return Math.abs(regionX - x) > regionRadius || Math.abs(regionZ - z) > regionRadius;
                     }
+                    return Math.abs(regionX - x) > regionRadius || Math.abs(regionZ - z) > regionRadius;
                 });
     }
 

@@ -12,6 +12,7 @@ public class Sector {
     byte[] data = new byte[SECTOR_SIZE];
     private int x;
     private int z;
+    private boolean corrupted = true;
 
     /**
       * Creates sector from region file.
@@ -38,7 +39,8 @@ public class Sector {
 
             this.x = Integer.parseInt(regionCoords[0]);
             this.z = Integer.parseInt(regionCoords[1]);
-        } catch (NumberFormatException e) {
+            corrupted = false;
+        } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
             MultiplatformLogger.error("Cannot get coordinates from file name");
         } catch (IOException e) {
             MultiplatformLogger.error("Something went wrong while trying to read " + file.getName(), e);
@@ -74,5 +76,9 @@ public class Sector {
 
     public int getZ() {
         return z;
+    }
+
+    public boolean getCorruption() {
+        return corrupted;
     }
 }
