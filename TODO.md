@@ -24,18 +24,6 @@
 - **Evidence:** TasksUtils reconstructs File objects on read; info creates another File and filters task.getFile() == file / backup.getFile() == file.
 - **Suggested fix:** Compare normalized absolute Path values and define behavior for aliases and multiple matching records.
 
-### BUG-041: Invalid date patterns pass validation and later throw unchecked exceptions
-
-- **Severity:** Medium
-- **Location:** common/src/main/java/org/diskium/utils/DateUtils.java:65, isValidString and :75, parse; paper/common/src/main/java/org/diskium/commands/ConfigCommand.java:54, configs
-- **Description:** Validation only counts characters. Formatter construction is outside the try block and null/malformed configuration is not checked at enable.
-- **Reproduction:** Set date-format to yyyy-mm-dd plus an unmatched quote in a disposable config, or call isValidString("yyyy-mm-dd'") and then parse using that pattern.
-- **Expected behavior:** Reject malformed patterns before persisting or activating them.
-- **Actual behavior:** Character counts pass, then DateTimeFormatter.ofPattern throws IllegalArgumentException during log command execution.
-- **Impact:** A valid-looking accepted setting breaks all date-filtered log operations until repaired.
-- **Evidence:** Audit.java confirms invalid date pattern accepted then crashes parser.
-- **Suggested fix:** Compile and round-trip-test the pattern during validation, handle missing config values, and catch formatter construction failures.
-
 ### BUG-042: Backup restore completion suggests invalid zero-based IDs
 
 - **Severity:** Low

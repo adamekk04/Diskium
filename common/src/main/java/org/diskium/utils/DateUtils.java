@@ -1,5 +1,6 @@
 package org.diskium.utils;
 
+import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -8,15 +9,23 @@ import org.diskium.MultiplatformLogger;
 
 public class DateUtils {
 
-    private static String dateFormat;
+    private static final String DEFAULT_DATE_FORMAT = "yyyy-mm-dd";
+    private static final DateTimeFormatter DEFAULT_FORMATTER = createFormatter(DEFAULT_DATE_FORMAT);
+    private static volatile DateTimeFormatter dateFormatter = DEFAULT_FORMATTER;
 
     /**
-      * Sets date format from config.
+      * Sets the configured date format, falling back to the default for invalid values.
       *
       * @param s Date format to be set.
       */
     public static void setDateFormat(String s) {
-        dateFormat = s;
+        DateTimeFormatter formatter = validateFormatter(s);
+        if (formatter == null) {
+            MultiplatformLogger.warn("Invalid or missing date-format in config. Using " + DEFAULT_DATE_FORMAT);
+            dateFormatter = DEFAULT_FORMATTER;
+        } else {
+            dateFormatter = formatter;
+        }
     }
 
     /**
@@ -41,16 +50,35 @@ public class DateUtils {
     }
 
     /**
-      * Checks character counts in a date pattern, without validating its structure.
+      * Checks whether a pattern can format and parse a complete date.
       *
       * @param date the pattern to inspect
-      * @return {@code true} if it contains exactly two {@code d}, two {@code m}, and four {@code y}
-      *     characters
+      * @return {@code true} if the pattern has the required date fields and can round-trip a date
       */
     public static boolean isValidString(String date) {
-        return date.chars().filter(c -> c == 'd').count() == 2
-                && date.chars().filter(c -> c == 'm').count() == 2
-                && date.chars().filter(c -> c == 'y').count() == 4;
+        return validateFormatter(date) != null;
+    }
+
+    private static DateTimeFormatter validateFormatter(String pattern) {
+        if (pattern == null
+                || pattern.chars().filter(c -> c == 'd').count() != 2
+                || pattern.chars().filter(c -> c == 'm').count() != 2
+                || pattern.chars().filter(c -> c == 'y').count() != 4) {
+            return null;
+        }
+
+        try {
+            DateTimeFormatter formatter = createFormatter(pattern);
+            LocalDate sample = LocalDate.of(2026, 12, 12);
+            return sample.equals(LocalDate.parse(formatter.format(sample), formatter)) ? formatter : null;
+        } catch (IllegalArgumentException | DateTimeException e) {
+            return null;
+        }
+    }
+
+    private static DateTimeFormatter createFormatter(String pattern) {
+        return DateTimeFormatter.ofPattern(pattern.replace("yyyy", "uuuu").replace("mm", "MM"))
+                .withResolverStyle(ResolverStyle.STRICT);
     }
 
     /**
@@ -61,11 +89,8 @@ public class DateUtils {
       */
     public static LocalDate parse(String s) {
         try {
-            String pattern = dateFormat.replace("yyyy", "uuuu").replace("mm", "MM");
-            DateTimeFormatter formatter =
-                    DateTimeFormatter.ofPattern(pattern).withResolverStyle(ResolverStyle.STRICT);
-            return LocalDate.parse(s, formatter);
-        } catch (IllegalArgumentException | DateTimeParseException e) {
+            return LocalDate.parse(s, dateFormatter);
+        } catch (DateTimeParseException e) {
             MultiplatformLogger.error("Can't parse date: " + s);
             return null;
         }

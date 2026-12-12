@@ -30,7 +30,7 @@ class DateUtilsTest {
     }
 
     @Test
-    void isValidStringChecksDatePatternCharacters() {
+    void isValidStringChecksThatPatternCanRoundTripDates() {
         assertTrue(DateUtils.isValidString("yyyy/mm/dd"));
         assertTrue(DateUtils.isValidString("dd-mm-yyyy"));
         assertTrue(DateUtils.isValidString("mm.dd.yyyy"));
@@ -40,5 +40,21 @@ class DateUtilsTest {
         assertFalse(DateUtils.isValidString("yyyy/mm/d"));
         assertFalse(DateUtils.isValidString("yyyy/mm/ddd"));
         assertFalse(DateUtils.isValidString("2026-09-28"));
+        assertFalse(DateUtils.isValidString("yyyy-mm-dd'"));
+        assertFalse(DateUtils.isValidString("yyyy-'mm'-dd"));
+        assertFalse(DateUtils.isValidString("yyyy-mm-dd HH"));
+        assertFalse(DateUtils.isValidString(null));
+    }
+
+    @Test
+    void setDateFormatFallsBackToDefaultForInvalidConfig() {
+        DateUtils.setDateFormat("dd.mm.yyyy");
+        assertTrue(DateUtils.isValidDate("29.02.2024", null));
+
+        DateUtils.setDateFormat("yyyy-mm-dd'");
+        assertTrue(DateUtils.isValidDate("2024-02-29", null));
+
+        DateUtils.setDateFormat(null);
+        assertTrue(DateUtils.isValidDate("2024-02-29", null));
     }
 }
