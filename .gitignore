@@ -19,3 +19,9 @@ hs_err_pid*
 
 # Common working directory
 run
+
+# Astro
+/docs/node_modules/
+/docs/dist/
+/docs/.astro/
+/docs/package-lock.json
