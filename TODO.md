@@ -48,18 +48,6 @@
 - **Evidence:** runtime-stage2.log records both enable and disable suggestion lists with embedded versions.
 - **Suggested fix:** Suggest plugin.getName(), filter by typed prefix and verify offered strings parse successfully.
 
-### BUG-046: Failed log deletions are reported as successful completion
-
-- **Severity:** Medium
-- **Location:** paper/common/src/main/java/org/diskium/management/LogsManagement.java:52, delete; paper/common/src/main/java/org/diskium/commands/DeleteCommand.java:101, logsExec
-- **Description:** The deletion loop ignores every safeDel result and always returns true. The commands announce deletion before attempting it and do not summarize failures.
-- **Reproduction:** In a disposable fixture make the task registry unwritable with immediate deletion disabled, then issue a log deletion; alternatively use a protected log directory with immediate deletion enabled.
-- **Expected behavior:** Report failed files/queue writes and avoid claiming successful scheduling.
-- **Actual behavior:** Errors are logged but the command completes with success and no file-specific failure feedback.
-- **Impact:** Operators believe logs were deleted or queued when no work was saved.
-- **Evidence:** Code-confirmed: LogsManagement.delete lines 55-59 discard boolean results and return true; both logsExec variants ignore its result.
-- **Suggested fix:** Aggregate per-file outcomes, distinguish queued/deleted/failed states and send an accurate command result.
-
 ### BUG-047: Plugin deletion overwrites an earlier failure with later success
 
 - **Severity:** Medium

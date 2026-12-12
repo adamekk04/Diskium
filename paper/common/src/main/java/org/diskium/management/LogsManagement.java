@@ -59,13 +59,14 @@ public class LogsManagement {
       * @return always {@code true} when the method completes normally
       */
     public static boolean delete(LocalDate start, LocalDate end) {
+        boolean buffer = true;
         File[] logs = getLogs(start, end);
 
         for (File log : logs) {
-            FileUtils.safeDel(log, FileUtils.DelSpecifier.LOGS);
+            buffer &= FileUtils.safeDel(log, FileUtils.DelSpecifier.LOGS);
         }
 
-        return true;
+        return buffer;
     }
 
     /**

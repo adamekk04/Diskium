@@ -109,8 +109,7 @@ public class DeleteCommand {
     public static void logsExec(CommandContext<CommandSourceStack> context) {
         File[] logs = LogsManagement.getLogs(null, null);
 
-        context
-                .getSource()
+        context.getSource()
                 .getSender()
                 .sendMessage(
                         Component.text("Found ")
@@ -118,7 +117,12 @@ public class DeleteCommand {
                                 .append(Component.text(logs.length == 1 ? " log, " : " logs, "))
                                 .append(Component.text("DELETING!", NamedTextColor.RED)));
 
-        LogsManagement.delete(null, null);
+        context.getSource()
+                .getSender()
+                .sendMessage(
+                        Component.text("Deleted ")
+                                .append(Component.text(LogsManagement.delete(null, null) ? "all." : "a part of logs (check logs for more info)."))
+                );
     }
 
     /**
@@ -132,8 +136,7 @@ public class DeleteCommand {
             CommandContext<CommandSourceStack> context, LocalDate since, LocalDate until) {
         File[] logs = LogsManagement.getLogs(since, until);
 
-        context
-                .getSource()
+        context.getSource()
                 .getSender()
                 .sendMessage(
                         Component.text("Found ")
@@ -141,7 +144,12 @@ public class DeleteCommand {
                                 .append(Component.text(logs.length == 1 ? " log, " : " logs, "))
                                 .append(Component.text("DELETING!", NamedTextColor.RED)));
 
-        LogsManagement.delete(since, until);
+        context.getSource()
+                .getSender()
+                .sendMessage(
+                        Component.text("Deleted ")
+                                .append(Component.text(LogsManagement.delete(since, until) ? "all." : "a part of logs (check logs for more info)."))
+                );
     }
 
     /**
