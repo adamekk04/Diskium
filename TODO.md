@@ -1,10 +1,8 @@
 # TODO
 
-## Release 1.0-alpha.5
-- Fix a part of medium priority bugs
-
 ## Release 1.0-beta.1
 - Fix all medium priority bugs
+- Make documentation
 
 ---
 
@@ -47,18 +45,6 @@
 - **Impact:** Tab-completed commands fail or select an invalid argument form.
 - **Evidence:** runtime-stage2.log records both enable and disable suggestion lists with embedded versions.
 - **Suggested fix:** Suggest plugin.getName(), filter by typed prefix and verify offered strings parse successfully.
-
-### BUG-047: Plugin deletion overwrites an earlier failure with later success
-
-- **Severity:** Medium
-- **Location:** paper/common/src/main/java/org/diskium/management/PluginManagement.java:78, del
-- **Description:** When both JAR and folder are selected, buffer is reassigned for the folder result even if deleting or queuing the JAR failed.
-- **Reproduction:** Code-confirmed safe reproduction: use a disposable loaded test plugin with an undeletable JAR path and a deletable data folder, enable immediate plugin deletion, then request both flags.
-- **Expected behavior:** Any failed requested operation produces a failure/partial-success result.
-- **Actual behavior:** The successful folder deletion makes del return true despite the failed JAR deletion.
-- **Impact:** Misleading success and partial plugin removal, possibly leaving the plugin active without its data.
-- **Evidence:** Assignments at lines 84 and 91 replace rather than accumulate status; DeleteCommand prints Deletion was successful on the final boolean.
-- **Suggested fix:** Track JAR and data-directory results independently and clearly report partial outcomes.
 
 ### BUG-048: World info labels the border diameter as its radius
 

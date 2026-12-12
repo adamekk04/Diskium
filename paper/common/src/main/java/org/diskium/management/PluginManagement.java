@@ -110,7 +110,7 @@ public class PluginManagement {
             }
         }
         if (folder && hasFolder(pl)) {
-            buffer = FileUtils.safeDel(pl.getDataFolder(), FileUtils.DelSpecifier.PLUGINS);
+            buffer &= FileUtils.safeDel(pl.getDataFolder(), FileUtils.DelSpecifier.PLUGINS);
         }
 
         return buffer;
